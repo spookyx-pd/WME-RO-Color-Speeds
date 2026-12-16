@@ -4,7 +4,7 @@
 
 > ⚠️ **În dezvoltare.** Scriptul e în dezvoltare și testare, destinat comunității Waze din România. Unele versiuni pot avea încă erori. Verifică întotdeauna editările înainte de a salva. Problemele și sugestiile sunt binevenite în [GitHub Issues](https://github.com/spookyx-pd/WME-RO-Color-Speeds/issues).
 
-Scriptul e un înlocuitor pentru „WME Color Speeds”, rescris de la zero cu accent pe viteză. Interfața e în **română**.
+Scriptul e un înlocuitor pentru „WME Color Speeds”, rescris de la zero cu accent pe viteză. Interfața e disponibilă în **română și engleză**: urmează automat limba WME, dar o poți alege și manual (*Auto / Română / English*) din partea de sus a tab-ului de setări.
 
 ## Funcții
 

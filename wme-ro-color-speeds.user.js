@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         WME RO Color Speeds
 // @namespace    https://greasyfork.org/users/5715-spookyx
-// @version      0.5.2
+// @version      0.6.2
 // @name:ro      WME RO Color Speeds
-// @description:ro  Colorează segmentele după limita de viteză, pe fiecare sens, și semnalează scăderile bruște de viteză (în dezvoltare/testare). Înlocuitor rapid pentru „WME Color Speeds”, cu palete de culori pe țară. Interfață în română.
-// @description  Colors Waze Map Editor segments by speed limit, per direction, and flags sharp speed drops on continuing roads (in development/testing). Lightweight, with per-country color palettes. UI in Romanian.
+// @description:ro  Colorează segmentele după limita de viteză, pe fiecare sens, și semnalează scăderile bruște de viteză (în dezvoltare/testare). Înlocuitor rapid pentru „WME Color Speeds”, cu palete de culori pe țară. Interfață în română și engleză.
+// @description  Colors Waze Map Editor segments by speed limit, per direction, and flags sharp speed drops on continuing roads (in development/testing). Lightweight, with per-country color palettes. UI in Romanian and English.
 // @author       Paul (spookyx)
 // @license      CC-BY-NC-SA-4.0
 // @homepageURL  https://github.com/spookyx-pd/WME-RO-Color-Speeds
@@ -26,7 +26,7 @@
 
   const SCRIPT_ID = 'wme-ro-color-speeds';
   const SCRIPT_NAME = 'WME RO Color Speeds';
-  const SCRIPT_VERSION = '0.5.2';
+  const SCRIPT_VERSION = '0.6.2';
   const STORAGE_KEY = 'WME RO Color Speeds';
   const LINE_LAYER_NAME = 'wme-ro-color-speeds-lines';
   // Cerere Paul (v0.3.21): "în dreapta există Straturi Hartă... fă-mi ca
@@ -76,12 +76,34 @@
   let sdk = null;
 
   // =======================================================================
+  // Limbă (v0.6.0, cerere Paul: „la fel ca la RO Tools”)
+  // =======================================================================
+  // Setarea `language` ('auto' | 'ro' | 'en'); 'auto' urmează limba WME din
+  // URL (`/ro/editor` -> ro, orice altceva -> en). Selectorul din tab
+  // aplică limba pe loc (panoul și pilulele se redesenează). `L(ro, en)`
+  // întoarce textul pentru limba curentă.
+  function resolveLang(pref) {
+    if (pref === 'ro' || pref === 'en') return pref;
+    return /^\/ro(?:[-_/]|$)/i.test(window.location.pathname) ? 'ro' : 'en';
+  }
+  let LANG = (() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
+      return resolveLang(saved && saved.language);
+    } catch (e) {
+      return resolveLang('auto'); // fără storage
+    }
+  })();
+  const L = (ro, en) => (LANG === 'ro' ? ro : en);
+
+  // =======================================================================
   // Setări implicite
   // =======================================================================
 
   const DEFAULT_SETTINGS = {
     settingsVersion: 3,
     enabled: true,
+    language: 'auto', // 'auto' | 'ro' | 'en' - vezi `LANG`
 
     speedColors: {
       defaultKmh: {
@@ -1164,7 +1186,7 @@
           // niciunul dintre ele, indiferent de unghiul dintre ele.
           directCandidatesRaw.push({
             pairKey,
-            text: `▼ VR ${inc.speed}→${out.speed}`,
+            text: `▼ ${L('VR', 'Drop')} ${inc.speed}→${out.speed}`,
             coord: inc.exitCoord,
             inNearCoord: inc.nearExitCoord,
             outNearCoord: out.nearEntryCoord,
@@ -1199,7 +1221,7 @@
                 incSegId: inc.segId,
                 outSegId: out.segId,
                 finalSpeed: seg3.speed,
-                text: `⚠️ VR? ${inc.speed}→${seg3.speed}`,
+                text: `⚠️ ${L('VR?', 'Drop?')} ${inc.speed}→${seg3.speed}`,
                 coord: out.exitCoord,
                 // Vezi comentariul de la pilula DIRECTĂ (FIX v0.3.18) -
                 // aici nodul e cel dintre `out` (segmentul-tampon) și
@@ -2101,6 +2123,15 @@
     return e;
   }
 
+  // Numele românești ale tipurilor de drum = cele din WME
+  // (`I18n ro segment.road_types`). În setări rămân numele englezești;
+  // traducerea se face doar la afișare.
+  const ROAD_TYPE_NAMES_RO = {
+    1: 'Stradă', 2: 'Stradă principală', 3: 'Autostradă', 4: 'Rampă',
+    6: 'Magistrală majoră', 7: 'Magistrală minoră', 8: 'Drum off-road (neîntreținut)',
+    17: 'Drum privat', 20: 'Drum în parcare', 22: 'Stradă îngustă', 999: 'Sens giratoriu',
+  };
+
   function buildRoadTypeRow(rtKey) {
     // Fix pentru bug-ul din original ("zoom-ul se poate schimba o singură
     // dată"): `rtKey` e parametru de funcție (const per rând), nu
@@ -2130,7 +2161,7 @@
 
     return el('tr', null, [
       el('td', null, [checkbox]),
-      el('td', { text: rt.name, style: 'padding:2px 8px;' }),
+      el('td', { text: L(ROAD_TYPE_NAMES_RO[rtKey] || rt.name, rt.name), style: 'padding:2px 8px;' }),
       el('td', null, [zoomInput]),
     ]);
   }
@@ -2214,9 +2245,10 @@
     for (const geomSig of currentLineFeatureGeom.values()) geomCacheBytes += geomSig.length * 2; // UTF-16
 
     const lines = [
-      `Setări salvate (localStorage): ${formatBytes(storageBytes)}`,
-      `Cache geometrii (RAM, aprox.): ${formatBytes(geomCacheBytes)}`,
-      `Randat acum: ${lineFeatureCount} segmente colorate, ${labelCount} etichete, ${pillCount} pilule VR`,
+      `${L('Setări salvate', 'Saved settings')} (localStorage): ${formatBytes(storageBytes)}`,
+      `${L('Cache geometrii (RAM, aprox.)', 'Geometry cache (RAM, approx.)')}: ${formatBytes(geomCacheBytes)}`,
+      L(`Randat acum: ${lineFeatureCount} segmente colorate, ${labelCount} etichete, ${pillCount} pilule VR`,
+        `Rendered now: ${lineFeatureCount} colored segments, ${labelCount} labels, ${pillCount} speed-drop pills`),
     ];
 
     // `performance.memory` (doar Chrome/Edge, neoficial) - heap-ul JS al
@@ -2226,7 +2258,8 @@
     if (performance.memory && typeof performance.memory.usedJSHeapSize === 'number') {
       const used = formatBytes(performance.memory.usedJSHeapSize);
       const limit = formatBytes(performance.memory.jsHeapSizeLimit);
-      lines.push(`Heap JS al întregii pagini (WME + toate scripturile, nu doar al nostru): ${used} din ${limit}`);
+      lines.push(L(`Heap JS al întregii pagini (WME + toate scripturile, nu doar al nostru): ${used} din ${limit}`,
+        `JS heap of the whole page (WME + all scripts, not just this one): ${used} of ${limit}`));
     }
 
     memoryInfoEl.textContent = lines.join(' · ');
@@ -2247,7 +2280,7 @@
         cb.checked = settings.enabled;
         return cb;
       })(),
-      el('span', { text: 'Activ' }),
+      el('span', { text: L('Activ', 'Enabled') }),
     ]);
 
     const rtTable = el('table', { style: 'border-collapse:collapse;margin-bottom:10px;' }, [
@@ -2262,9 +2295,9 @@
       return opt;
     }));
 
-    const addCountryInput = el('input', { type: 'text', placeholder: 'Nume țară nou (ex: Bulgaria)', style: 'width:150px;' });
+    const addCountryInput = el('input', { type: 'text', placeholder: L('Nume țară nou (ex: Bulgaria)', 'New country name (e.g. Bulgaria)'), style: 'width:150px;' });
     const addCountryBtn = el('button', {
-      text: '+ paletă țară', onclick: () => {
+      text: L('+ paletă țară', '+ country palette'), onclick: () => {
         const name = addCountryInput.value.trim();
         if (!name) return;
         if (!settings.speedColors.countries[name]) settings.speedColors.countries[name] = { kmh: { ...settings.speedColors.defaultKmh } };
@@ -2280,10 +2313,10 @@
     });
     onePaletteCb.checked = settings.onePaletteByCountry;
 
-    const addSpeedInput = el('input', { type: 'number', placeholder: 'viteză', style: 'width:60px;' });
+    const addSpeedInput = el('input', { type: 'number', placeholder: L('viteză', 'speed'), style: 'width:60px;' });
     const addSpeedColor = el('input', { type: 'color', value: '#ffffff' });
     const addSpeedBtn = el('button', {
-      text: '+ adaugă', onclick: () => {
+      text: L('+ adaugă', '+ add'), onclick: () => {
         const speed = Number(addSpeedInput.value);
         if (!Number.isFinite(speed) || speed <= 0) return;
         const country = settings.editingCountry;
@@ -2323,48 +2356,65 @@
       return el('label', { style: 'display:flex;align-items:center;gap:6px;margin-bottom:4px;' }, [cb, el('span', { text: labelText })]);
     }
 
-    const lineOffsetRow = sliderRow('Offset linie (px)', settings.lineOffsetValue, 0, 20, 1, (v) => { settings.lineOffsetValue = v; saveSettings(); scheduleFastRender(); });
-    const labelOffsetRow = sliderRow('Offset etichetă viteză (px)', settings.labelOffsetValue, 0, 40, 1, (v) => { settings.labelOffsetValue = v; saveSettings(); performRenderPass(); });
-    const opacityRow = sliderRow('Opacitate', settings.opacityValue, 0.1, 1, 0.01, (v) => { settings.opacityValue = v; saveSettings(); rebuildAndRender(); });
-    const thicknessRow = sliderRow('Grosime (px)', settings.thicknessValue, 1, 10, 1, (v) => { settings.thicknessValue = v; saveSettings(); rebuildAndRender(); });
-    const dashedRow = checkboxRow('Linie discontinuă (punctată)', settings.dashedLine, (v) => { settings.dashedLine = v; saveSettings(); rebuildAndRender(); });
+    const lineOffsetRow = sliderRow(L('Offset linie (px)', 'Line offset (px)'), settings.lineOffsetValue, 0, 20, 1, (v) => { settings.lineOffsetValue = v; saveSettings(); scheduleFastRender(); });
+    const labelOffsetRow = sliderRow(L('Offset etichetă viteză (px)', 'Speed label offset (px)'), settings.labelOffsetValue, 0, 40, 1, (v) => { settings.labelOffsetValue = v; saveSettings(); performRenderPass(); });
+    const opacityRow = sliderRow(L('Opacitate', 'Opacity'), settings.opacityValue, 0.1, 1, 0.01, (v) => { settings.opacityValue = v; saveSettings(); rebuildAndRender(); });
+    const thicknessRow = sliderRow(L('Grosime (px)', 'Thickness (px)'), settings.thicknessValue, 1, 10, 1, (v) => { settings.thicknessValue = v; saveSettings(); rebuildAndRender(); });
+    const dashedRow = checkboxRow(L('Linie discontinuă (punctată)', 'Dashed line'), settings.dashedLine, (v) => { settings.dashedLine = v; saveSettings(); rebuildAndRender(); });
 
-    const dirLabelsRow = checkboxRow('Afișează viteza pe fiecare sens', settings.showDirectionalSpeedLabels, (v) => {
+    const dirLabelsRow = checkboxRow(L('Afișează viteza pe fiecare sens', 'Show the speed for each direction'), settings.showDirectionalSpeedLabels, (v) => {
       settings.showDirectionalSpeedLabels = v; saveSettings(); performRenderPass();
     });
-    const unmatchedRow = checkboxRow('Afișează valoarea brută dacă viteza nu are culoare în paletă', settings.showUnmatchedSpeedValue, (v) => {
+    const unmatchedRow = checkboxRow(L('Afișează valoarea brută dacă viteza nu are culoare în paletă', 'Show the raw value if the speed has no palette color'), settings.showUnmatchedSpeedValue, (v) => {
       settings.showUnmatchedSpeedValue = v; saveSettings(); performRenderPass();
     });
 
-    const labelZoomRow = sliderRow('Zoom minim etichete', settings.labelMinZoom, 10, 22, 1, (v) => { settings.labelMinZoom = v; saveSettings(); performRenderPass(); });
-    const delayRow = sliderRow('Întârziere pan/zoom (ms)', settings.renderDelayMs, 0, 6000, 100, (v) => { settings.renderDelayMs = v; saveSettings(); });
+    const labelZoomRow = sliderRow(L('Zoom minim etichete', 'Minimum zoom for labels'), settings.labelMinZoom, 10, 22, 1, (v) => { settings.labelMinZoom = v; saveSettings(); performRenderPass(); });
+    const delayRow = sliderRow(L('Întârziere pan/zoom (ms)', 'Pan/zoom delay (ms)'), settings.renderDelayMs, 0, 6000, 100, (v) => { settings.renderDelayMs = v; saveSettings(); });
 
-    const vrEnabledRow = checkboxRow('Detecție Viteză Redusă (VR)', settings.reducedSpeedDetection, (v) => {
+    const vrEnabledRow = checkboxRow(L('Detecție Viteză Redusă (VR)', 'Speed drop detection'), settings.reducedSpeedDetection, (v) => {
       settings.reducedSpeedDetection = v; saveSettings(); performRenderPass();
     });
-    const vrZoomRow = sliderRow('Zoom minim VR', settings.vrMinZoom, 10, 22, 1, (v) => { settings.vrMinZoom = v; saveSettings(); performRenderPass(); });
+    const vrZoomRow = sliderRow(L('Zoom minim VR', 'Minimum zoom for speed drops'), settings.vrMinZoom, 10, 22, 1, (v) => { settings.vrMinZoom = v; saveSettings(); performRenderPass(); });
     // Pragul de diferență de viteză NU mai e reglabil din panou - cerere
     // Paul: "pragul diferență de viteză este fix, nu poate fi modificat.
     // îl ascundem." Vezi constanta `VR_SPEED_DIFF_THRESHOLD` (35 km/h).
-    const vrBufferRow = sliderRow('Lungime maximă segment-tampon (m)', settings.vrBufferMaxLenM, 20, 500, 10, (v) => { settings.vrBufferMaxLenM = v; saveSettings(); performRenderPass(); });
+    const vrBufferRow = sliderRow(L('Lungime maximă segment-tampon (m)', 'Maximum buffer segment length (m)'), settings.vrBufferMaxLenM, 20, 500, 10, (v) => { settings.vrBufferMaxLenM = v; saveSettings(); performRenderPass(); });
 
     wrap.appendChild(el('div', { text: `${SCRIPT_NAME} v${SCRIPT_VERSION}`, style: 'font-weight:700;margin-bottom:8px;' }));
+    // Selector de limbă: se aplică imediat.
+    const langSelect = el('select', {
+      onchange: (ev) => {
+        settings.language = ev.target.value;
+        saveSettings();
+        LANG = resolveLang(settings.language);
+        renderSettingsPanel();
+        performRenderPass(); // textul pilulelor
+      },
+    }, [['auto', 'Auto'], ['ro', 'Română'], ['en', 'English']].map(([value, text]) => {
+      const opt = el('option', { value, text });
+      if (value === settings.language) opt.selected = true;
+      return opt;
+    }));
+    wrap.appendChild(el('div', { style: 'display:flex;align-items:center;gap:6px;margin-bottom:8px;' }, [
+      el('span', { text: 'Limbă / Language:' }), langSelect,
+    ]));
     wrap.appendChild(enabledRow);
-    wrap.appendChild(el('div', { text: 'Tipuri de drum (bifat = colorat) și zoom minim per tip:', style: 'font-weight:600;margin-bottom:4px;' }));
+    wrap.appendChild(el('div', { text: L('Tipuri de drum (bifat = colorat) și zoom minim per tip:', 'Road types (checked = colored) and minimum zoom per type:'), style: 'font-weight:600;margin-bottom:4px;' }));
     wrap.appendChild(rtTable);
     wrap.appendChild(el('hr'));
     wrap.appendChild(el('div', { style: 'display:flex;align-items:center;gap:8px;margin-bottom:6px;' }, [
-      onePaletteCb, el('span', { text: 'O paletă separată per țară' }),
+      onePaletteCb, el('span', { text: L('O paletă separată per țară', 'A separate palette per country') }),
     ]));
     wrap.appendChild(el('div', { style: 'display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;' }, [
-      el('span', { text: 'Editez paleta:' }), countrySelect, addCountryInput, addCountryBtn,
+      el('span', { text: L('Editez paleta:', 'Editing palette:') }), countrySelect, addCountryInput, addCountryBtn,
     ]));
     wrap.appendChild(paletteTable);
     wrap.appendChild(el('div', { style: 'display:flex;align-items:center;gap:6px;margin-bottom:6px;' }, [
       addSpeedInput, addSpeedColor, addSpeedBtn,
     ]));
     wrap.appendChild(el('div', { style: 'display:flex;align-items:center;gap:6px;margin-bottom:6px;' }, [
-      el('span', { text: 'Culoare implicită (fără corespondent):' }), othersColor,
+      el('span', { text: L('Culoare implicită (fără corespondent):', 'Default color (no match):') }), othersColor,
     ]));
     wrap.appendChild(el('hr'));
     wrap.appendChild(lineOffsetRow);
@@ -2381,13 +2431,13 @@
     wrap.appendChild(vrZoomRow);
     wrap.appendChild(vrBufferRow);
     wrap.appendChild(el('div', {
-      text: '▼ (verde) = trecere bruscă CONFIRMATĂ (diferență ≥ 35 km/h) între 2 segmente consecutive. ⚠️ (portocaliu) = trecere "tamponată", doar POSIBILĂ, prin cel mult 3 segmente (un segment scurt, ≤ lungimea maximă de mai sus, ascunde o cădere totală de viteză mare). VR apare doar unde, după logica Junction Angle Info (JAI), Waze nu dă nicio instrucțiune (virează / ține / exit).',
+      text: L('▼ (verde) = trecere bruscă CONFIRMATĂ (diferență ≥ 35 km/h) între 2 segmente consecutive. ⚠️ (portocaliu) = trecere "tamponată", doar POSIBILĂ, prin cel mult 3 segmente (un segment scurt, ≤ lungimea maximă de mai sus, ascunde o cădere totală de viteză mare). VR apare doar unde, după logica Junction Angle Info (JAI), Waze nu dă nicio instrucțiune (virează / ține / exit).', '▼ (green) = CONFIRMED sudden drop (difference ≥ 35 km/h) between 2 consecutive segments. ⚠️ (orange) = "buffered", only POSSIBLE drop, across at most 3 segments (a short segment, ≤ the maximum length above, hides a large total drop). Drops are shown only where, following the Junction Angle Info (JAI) logic, Waze gives no instruction (turn / keep / exit).'),
       style: 'font-size:11px;color:#888;margin-top:2px;margin-bottom:6px;max-width:320px;',
     }));
-    wrap.appendChild(el('div', { text: 'Performanță:', style: 'font-weight:600;margin:6px 0 2px;' }));
+    wrap.appendChild(el('div', { text: L('Performanță:', 'Performance:'), style: 'font-weight:600;margin:6px 0 2px;' }));
     wrap.appendChild(delayRow);
     wrap.appendChild(el('div', {
-      text: 'Recomandare: nu coborâți pragurile de zoom de mai sus pentru Street/Narrow Street/Parking Lot/Private Road/Off Road sub 17 - la zoom mic sunt oricum mii de segmente mici, ilizibile, și cresc mult timpul de randare.',
+      text: L('Recomandare: nu coborâți pragurile de zoom de mai sus pentru Street/Narrow Street/Parking Lot/Private Road/Off Road sub 17 - la zoom mic sunt oricum mii de segmente mici, ilizibile, și cresc mult timpul de randare.', 'Tip: do not lower the zoom thresholds above for Street/Narrow Street/Parking Lot/Private Road/Off Road below 17 - at low zoom there are thousands of tiny, unreadable segments and rendering gets much slower.'),
       style: 'font-size:11px;color:#888;margin-top:6px;max-width:320px;',
     }));
 

@@ -4,7 +4,7 @@
 
 > ⚠️ **Work in progress.** This script is in active development and testing, and is aimed at the Waze community in Romania. Some versions may still have bugs. Always review your edits before saving. Feedback and bug reports are welcome in [GitHub Issues](https://github.com/spookyx-pd/WME-RO-Color-Speeds/issues).
 
-The script is a from-scratch, performance-focused replacement for "WME Color Speeds". The interface is in **Romanian**.
+The script is a from-scratch, performance-focused replacement for "WME Color Speeds". The interface is available in **Romanian and English**: it follows the WME language automatically, and you can also choose *Auto / Română / English* at the top of the settings tab.
 
 ## Features
 

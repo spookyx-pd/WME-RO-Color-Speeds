@@ -1,5 +1,20 @@
 # WME RO Color Speeds - CHANGELOG
 
+## 2026-12-16 - v0.6.2 - Limba se aplică pe loc
+
+- La schimbarea din **Limbă / Language**, panoul și pilulele se redesenează imediat (înainte era nevoie de reîncărcarea paginii, iar textele rămâneau în română până atunci).
+
+## 2026-12-16 - v0.6.1 - Tipurile de drum traduse
+
+- În interfața românească, tipurile de drum din setări apăreau în engleză (Street, Freeway…). Acum folosesc denumirile din WME în română.
+
+## 2026-12-16 - v0.6.0 - Interfață în română și engleză
+
+Cerere Paul: „fă-mi UI și restul de texte să fie și în Engleză la fel ca la RO Tools”.
+- Limba urmează automat limba WME (`/ro/editor` -> română, altfel engleză); selector **Limbă / Language** (Auto / Română / English) sus în tab, aplicat după reîncărcare.
+- Traduse: panoul de setări, pilulele de viteză redusă (în engleză „Drop”) și rândul de informații despre memorie. Mesajele din consolă au rămas în română.
+- README-urile și descrierea din header spun acum „română și engleză”.
+
 ## 2026-12-16 - v0.5.2 - Prima publicare pe GitHub
 
 - Header pentru publicare: descriere în engleză și română, licență CC BY-NC-SA 4.0 (cerută de funcția portată din WME Junction Angle Info), adrese de actualizare din GitHub, `@namespace` = profilul Greasy Fork (ca la WME RO Tools). README în engleză și română. Nicio schimbare de funcționare.
